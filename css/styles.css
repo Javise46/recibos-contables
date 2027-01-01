@@ -1762,6 +1762,26 @@ button, input, select, textarea {
   margin-top: 6px;
 }
 
+/* --- Banner de aviso automático de cambios externos en OneDrive --- */
+.banner-sync-onedrive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #dbeafe;
+  border-bottom: 2px solid #2563eb;
+  color: #1e3a8a;
+  padding: 10px 20px;
+  font-size: 0.96rem;
+}
+
+.banner-sync-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* --- Optimizaciones móviles para teléfonos (Android / iPhone PWA) --- */
 @media (max-width: 768px) {
   body {

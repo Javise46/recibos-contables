@@ -28,6 +28,8 @@
 
   var handleActivo = null;
   var dbPromesa = null;
+  var ultimaModificacionConocida = 0;
+  var escribiendoEnDisco = false;
   // Cola serializada para evitar colisiones de createWritable() al guardar cambios seguidos
   var colaEscrituraDisco = Promise.resolve();
 
@@ -189,6 +191,9 @@
         return fileHandle.getFile();
       })
       .then(function (archivo) {
+        if (archivo && typeof archivo.lastModified === 'number') {
+          ultimaModificacionConocida = archivo.lastModified;
+        }
         return archivo.text();
       })
       .then(function (texto) {
@@ -559,13 +564,29 @@
 
     // 4. Encolar escritura en disco para garantizar orden estricto sin bloqueos
     var promesaDisco = colaEscrituraDisco.then(function () {
+      escribiendoEnDisco = true;
       return dirRaiz.queryPermission({ mode: 'readwrite' }).then(function (permiso) {
         if (permiso !== 'granted') {
+          escribiendoEnDisco = false;
           return { ok: false, error: 'Se requiere reconectar la carpeta para guardar cambios en disco.' };
         }
 
         // Escribir siempre el archivo maestro datos_recibos.json
         return escribirArchivoEnCarpeta(dirRaiz, ARCHIVO_DATOS, jsonTexto)
+          .then(function () {
+            return dirRaiz.getFileHandle(ARCHIVO_DATOS, { create: false })
+              .then(function (fh) { return fh.getFile(); })
+              .then(function (f) {
+                if (f && typeof f.lastModified === 'number') {
+                  ultimaModificacionConocida = f.lastModified;
+                } else {
+                  ultimaModificacionConocida = Date.now();
+                }
+              })
+              .catch(function () {
+                ultimaModificacionConocida = Date.now();
+              });
+          })
           .then(function () {
             var tareasSync = [];
             if (infoSync && infoSync.sincronizarTodo && Array.isArray(estado.usuarios)) {
@@ -588,9 +609,11 @@
             return Promise.all(tareasSync);
           })
           .then(function () {
+            escribiendoEnDisco = false;
             return { ok: true };
           })
           .catch(function (err) {
+            escribiendoEnDisco = false;
             return {
               ok: false,
               error: (err && err.message) ? err.message : 'No se pudo escribir en la carpeta vinculada.'
@@ -658,6 +681,49 @@
     });
   }
 
+  /**
+   * Comprueba si el archivo datos_recibos.json en la carpeta vinculada fue modificado
+   * externamente (por ejemplo, sincronizado por OneDrive desde otra computadora).
+   * Parámetros: ninguno.
+   * Devuelve:
+   *   - (Promise<object>): { hayCambios: boolean, lastModified: number }.
+   */
+  function verificarCambiosExternosCarpeta() {
+    if (!handleActivo || !soportaFileSystemAccess() || escribiendoEnDisco || !ultimaModificacionConocida) {
+      return Promise.resolve({ hayCambios: false, lastModified: ultimaModificacionConocida });
+    }
+    return handleActivo.queryPermission({ mode: 'read' })
+      .then(function (permiso) {
+        if (permiso !== 'granted') {
+          return { hayCambios: false, lastModified: ultimaModificacionConocida };
+        }
+        return handleActivo.getFileHandle(ARCHIVO_DATOS, { create: false })
+          .then(function (fh) { return fh.getFile(); })
+          .then(function (archivo) {
+            var lm = (archivo && typeof archivo.lastModified === 'number') ? archivo.lastModified : 0;
+            // Tolerancia de 1.5s para evitar falsos positivos tras nuestro propio guardado
+            var cambio = lm > (ultimaModificacionConocida + 1500);
+            return { hayCambios: cambio, lastModified: lm };
+          });
+      })
+      .catch(function () {
+        return { hayCambios: false, lastModified: ultimaModificacionConocida };
+      });
+  }
+
+  /**
+   * Recarga datos_recibos.json desde la carpeta vinculada actualmente activa.
+   * Parámetros: ninguno.
+   * Devuelve:
+   *   - (Promise<object|null>): Objeto JSON recién leído o null.
+   */
+  function recargarDesdeCarpetaActiva() {
+    if (!handleActivo || !soportaFileSystemAccess()) {
+      return Promise.resolve(null);
+    }
+    return leerDatosDesdeCarpeta(handleActivo);
+  }
+
   var api = {
     ARCHIVO_DATOS: ARCHIVO_DATOS,
     soportaFileSystemAccess: soportaFileSystemAccess,
@@ -667,6 +733,8 @@
     activarModoLocal: activarModoLocal,
     desvincularCarpeta: desvincularCarpeta,
     leerDatosDesdeCarpeta: leerDatosDesdeCarpeta,
+    verificarCambiosExternosCarpeta: verificarCambiosExternosCarpeta,
+    recargarDesdeCarpetaActiva: recargarDesdeCarpetaActiva,
     cargarDatosLocales: cargarDatosLocales,
     guardarDatosCompletos: guardarDatosCompletos,
     exportarRespaldo: exportarRespaldo,

@@ -149,6 +149,17 @@
       </div>
     </header>
 
+    <!-- Aviso automático cuando OneDrive actualiza datos_recibos.json desde otra PC -->
+    <div id="banner-sync-onedrive" class="banner-sync-onedrive oculto" role="alert">
+      <div class="banner-sync-texto">
+        <strong>🔄 Cambios nuevos detectados en OneDrive:</strong> el archivo <code>datos_recibos.json</code> se actualizó desde otra computadora.
+      </div>
+      <div class="banner-sync-acciones">
+        <button id="btn-recargar-onedrive" type="button" class="btn btn-primario btn-chico">🔄 Cargar cambios ahora</button>
+        <button id="btn-ocultar-banner-onedrive" type="button" class="btn btn-secundario btn-chico" title="Ocultar aviso">✕</button>
+      </div>
+    </div>
+
     <!-- Cuerpo principal: panel izquierdo de accesos rápidos y vista central -->
     <div class="cuerpo-app">
       <aside class="panel-izquierdo" aria-label="Accesos rápidos">

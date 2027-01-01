@@ -2273,6 +2273,64 @@
           }
         }
 
+        // Registrar vigilancia automática de cambios externos en OneDrive (cada 10s y al volver a la ventana)
+        var bannerSync = document.getElementById('banner-sync-onedrive');
+        var btnRecargarSync = document.getElementById('btn-recargar-onedrive');
+        var btnOcultarSync = document.getElementById('btn-ocultar-banner-onedrive');
+
+        function comprobarCambiosExternos() {
+          if (document.visibilityState === 'hidden') {
+            return;
+          }
+          if (!appState.estadoAlmacenamiento || !appState.estadoAlmacenamiento.conectada) {
+            return;
+          }
+          storage.verificarCambiosExternosCarpeta().then(function (res) {
+            if (res && res.hayCambios && bannerSync) {
+              bannerSync.classList.remove('oculto');
+            }
+          });
+        }
+
+        if (btnOcultarSync && bannerSync) {
+          btnOcultarSync.addEventListener('click', function () {
+            bannerSync.classList.add('oculto');
+          });
+        }
+
+        if (btnRecargarSync && bannerSync) {
+          btnRecargarSync.addEventListener('click', function () {
+            storage.recargarDesdeCarpetaActiva()
+              .then(function (datosNuevos) {
+                var val = datosNuevos ? dataApi.validarYNormalizarEstado(datosNuevos) : null;
+                if (!val) {
+                  mostrarToast('No se pudieron leer los datos actualizados de la carpeta.', 'error');
+                  return;
+                }
+                appState.datos = val;
+                bannerSync.classList.add('oculto');
+                // Actualizar respaldo local sin sobrescribir la carpeta de nuevo
+                try {
+                  localStorage.setItem('recibos_contables_gt_backup_v1', JSON.stringify(val));
+                } catch (e) {}
+                renderUsuariosRapidosLogin();
+                renderApp();
+                mostrarToast('Datos actualizados desde OneDrive correctamente.', 'exito');
+              })
+              .catch(function () {
+                mostrarToast('No se pudo recargar desde la carpeta. Pruebe presionar F5.', 'error');
+              });
+          });
+        }
+
+        setInterval(comprobarCambiosExternos, 10000);
+        window.addEventListener('focus', comprobarCambiosExternos);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') {
+            comprobarCambiosExternos();
+          }
+        });
+
         actualizarIndicadorCarpetaUI();
         renderUsuariosRapidosLogin();
 
