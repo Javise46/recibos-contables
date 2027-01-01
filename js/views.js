@@ -1203,15 +1203,47 @@
               '</div>' +
             '</div>' +
 
-            '<div class="tarjeta-config">' +
-              '<h3>📱 Teléfono y Sincronización con OneDrive</h3>' +
-              '<p>En el teléfono, los cambios se guardan automáticamente en este dispositivo (funciona incluso sin internet). Para compartir los mismos datos con tu PC y OneDrive:</p>' +
+            '<div class="tarjeta-config" id="tarjeta-onedrive-movil">' +
+              '<h3>☁️ Conexión Directa a OneDrive (Teléfono)</h3>' +
+              '<p>Conecta tu cuenta de Microsoft OneDrive para que la app <strong>lea y guarde automáticamente</strong> <code>Laptop/Recibos/datos_recibos.json</code> desde el teléfono sin usar "Mis Archivos".</p>' +
+              (function () {
+                var od = (typeof window !== 'undefined' && window.RecibosOneDrive) ? window.RecibosOneDrive.obtenerEstado() : null;
+                if (!od) { return ''; }
+                if (od.conectado) {
+                  return (
+                    '<div class="aviso-info" style="background:#f0fdf4;border-color:#86efac;color:#14532d;margin-bottom:12px;">' +
+                      '<strong>🟢 Conectado a OneDrive</strong>' +
+                      (od.email ? ' (' + utils.escaparHtml(od.email) + ')' : '') +
+                      '<br><small>Archivo: <code>' + utils.escaparHtml(od.rutaArchivo) + '</code></small>' +
+                    '</div>' +
+                    '<div class="grupo-botones-vertical">' +
+                      '<button type="button" class="btn btn-primario btn-grande" data-accion="onedrive-sincronizar-bajar">🔄 Traer cambios de OneDrive ahora</button>' +
+                      '<button type="button" class="btn btn-exito btn-grande" data-accion="onedrive-sincronizar-subir">☁️ Subir mis datos a OneDrive ahora</button>' +
+                      '<button type="button" class="btn btn-secundario" data-accion="onedrive-desconectar">🔌 Desconectar OneDrive</button>' +
+                    '</div>'
+                  );
+                }
+                return (
+                  '<div class="campo-grupo">' +
+                    '<label for="od-client-id">Client ID de Microsoft Azure (se configura 1 sola vez)</label>' +
+                    '<input id="od-client-id" type="text" value="' + utils.escaparHtml(od.clientId || '') + '" placeholder="Ej. 12345678-abcd-efgh-ijkl-1234567890ab">' +
+                  '</div>' +
+                  '<div class="campo-grupo">' +
+                    '<label for="od-ruta-archivo">Ruta del archivo en tu OneDrive</label>' +
+                    '<input id="od-ruta-archivo" type="text" value="' + utils.escaparHtml(od.rutaArchivo || 'Laptop/Recibos/datos_recibos.json') + '">' +
+                  '</div>' +
+                  '<div class="grupo-botones-vertical">' +
+                    '<button type="button" class="btn btn-primario btn-grande" data-accion="onedrive-conectar">☁️ Conectar con mi OneDrive</button>' +
+                  '</div>' +
+                  '<p style="font-size:0.82rem;color:#475569;margin-top:8px;">Redirect URI para Azure (SPA): <code>' + utils.escaparHtml(od.redirectUri) + '</code></p>'
+                );
+              })() +
+              '<hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0;">' +
               '<div class="grupo-botones-vertical">' +
                 '<button type="button" id="btn-instalar-pwa" class="btn btn-primario btn-grande oculto" data-accion="instalar-pwa">📲 Instalar App en este Teléfono</button>' +
-                '<button type="button" class="btn btn-primario btn-grande" data-accion="restaurar-respaldo">📥 Cargar datos_recibos.json desde OneDrive</button>' +
-                '<button type="button" class="btn btn-exito btn-grande" data-accion="compartir-datos-onedrive">📤 Guardar / Enviar datos_recibos.json a OneDrive</button>' +
+                '<button type="button" class="btn btn-secundario" data-accion="restaurar-respaldo">📥 Cargar datos_recibos.json manualmente</button>' +
+                '<button type="button" class="btn btn-secundario" data-accion="compartir-datos-onedrive">📤 Compartir / Descargar datos_recibos.json</button>' +
               '</div>' +
-              '<p style="font-size:0.86rem;color:#475569;margin-top:10px;margin-bottom:0;"><strong>Tip iPhone:</strong> En Safari toca <em>Compartir (⬆️) → Agregar a pantalla de inicio</em>. <strong>Tip OneDrive:</strong> Al enviar <code>datos_recibos.json</code> elige <em>OneDrive → Laptop → Recibos</em> para reemplazar el archivo.</p>' +
             '</div>' +
 
             '<div class="tarjeta-config">' +

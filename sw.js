@@ -11,7 +11,7 @@
  */
 'use strict';
 
-var CACHE_NOMBRE = 'recibos-contables-gt-v5';
+var CACHE_NOMBRE = 'recibos-contables-gt-v6';
 var RECURSOS_APP = [
   './',
   './index.html',
@@ -20,6 +20,7 @@ var RECURSOS_APP = [
   './js/utils.js',
   './js/data.js',
   './js/storage.js',
+  './js/onedrive.js',
   './js/views.js',
   './js/app.js',
   './assets/logo-recibos.ico',

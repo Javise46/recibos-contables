@@ -20,6 +20,7 @@
   var utils = window.RecibosUtils;
   var dataApi = window.RecibosData;
   var storage = window.RecibosStorage;
+  var onedrive = window.RecibosOneDrive;
   var views = window.RecibosViews;
 
   // Estado central de ejecución de la aplicación
@@ -187,6 +188,17 @@
         appState.estadoAlmacenamiento.requierePermiso = true;
         actualizarIndicadorCarpetaUI();
         mostrarToast('💾 Guardado en este navegador. Reconecte su carpeta para sincronizar.', 'aviso');
+      } else if (onedrive && onedrive.obtenerEstado().conectado) {
+        return onedrive.guardarDatos(appState.datos).then(function (resOd) {
+          if (resOd && resOd.ok) {
+            if (mensajeExito !== null) {
+              mostrarToast((mensajeExito ? (mensajeExito + ' · ') : '') + '☁️ Guardado en OneDrive', 'exito');
+            }
+          } else if (mensajeExito) {
+            mostrarToast('💾 ' + mensajeExito + ' (Guardado local; sin red para OneDrive)', 'aviso');
+          }
+          return res;
+        });
       } else if (mensajeExito) {
         mostrarToast('💾 ' + mensajeExito + ' (Modo local)', 'exito');
       }
@@ -225,6 +237,9 @@
       } else if (est.requierePermiso && est.nombreCarpeta) {
         elChipCarpeta.classList.add('reconectar');
         elChipCarpeta.textContent = '🔌 Reconectar carpeta ' + est.nombreCarpeta;
+      } else if (onedrive && onedrive.obtenerEstado().conectado) {
+        elChipCarpeta.classList.add('conectada');
+        elChipCarpeta.textContent = '☁️ OneDrive conectado';
       } else {
         elChipCarpeta.classList.add('local');
         elChipCarpeta.textContent = '🟡 Modo local (sin carpeta vinculada)';
@@ -1981,6 +1996,64 @@
         break;
       }
 
+      case 'onedrive-conectar': {
+        if (!onedrive) { break; }
+        var inCid = document.getElementById('od-client-id');
+        var inRuta = document.getElementById('od-ruta-archivo');
+        onedrive.guardarConfig({
+          clientId: inCid ? inCid.value : '',
+          rutaArchivo: inRuta ? inRuta.value : onedrive.RUTA_DEFECTO
+        });
+        onedrive.iniciarSesion().catch(function (err) {
+          mostrarToast(err && err.message ? err.message : 'No se pudo iniciar sesión en OneDrive.', 'error');
+        });
+        break;
+      }
+
+      case 'onedrive-sincronizar-bajar': {
+        if (!onedrive) { break; }
+        mostrarToast('Descargando datos desde OneDrive...', 'info');
+        onedrive.leerDatos()
+          .then(function (datosOd) {
+            var val = datosOd ? dataApi.validarYNormalizarEstado(datosOd) : null;
+            if (!val) {
+              mostrarToast('No se encontró datos_recibos.json en esa ruta de OneDrive.', 'aviso');
+              return;
+            }
+            appState.datos = val;
+            storage.guardarDatosCompletos(val, null);
+            renderUsuariosRapidosLogin();
+            renderApp();
+            mostrarToast('☁️ Datos actualizados desde OneDrive.', 'exito');
+          })
+          .catch(function (err) {
+            mostrarToast(err && err.message ? err.message : 'Error al leer desde OneDrive.', 'error');
+          });
+        break;
+      }
+
+      case 'onedrive-sincronizar-subir': {
+        if (!onedrive) { break; }
+        mostrarToast('Subiendo datos actuales a OneDrive...', 'info');
+        onedrive.guardarDatos(appState.datos).then(function (resOd) {
+          if (resOd && resOd.ok) {
+            mostrarToast('☁️ Datos guardados en OneDrive correctamente.', 'exito');
+          } else {
+            mostrarToast((resOd && resOd.error) || 'No se pudo subir a OneDrive.', 'error');
+          }
+        });
+        break;
+      }
+
+      case 'onedrive-desconectar': {
+        if (!onedrive) { break; }
+        onedrive.desconectar();
+        actualizarIndicadorCarpetaUI();
+        renderApp();
+        mostrarToast('OneDrive desconectado en este dispositivo.', 'aviso');
+        break;
+      }
+
       case 'abrir-recibo-global':
         appState.seccion = 'clientes';
         appState.clienteId = boton.getAttribute('data-cliente-id');
@@ -2236,6 +2309,33 @@
             }
           })
           .catch(function () {});
+      } else if (onedrive) {
+        // En teléfono/móvil: procesar retorno OAuth de Microsoft o sincronizar automáticamente desde OneDrive
+        promesaSinc = onedrive.procesarRetornoOAuth()
+          .then(function (ret) {
+            if (ret && ret.procesado && !ret.ok) {
+              setTimeout(function () {
+                mostrarToast(ret.error || 'No se pudo conectar OneDrive.', 'error');
+              }, 400);
+              return;
+            }
+            if (onedrive.obtenerEstado().conectado) {
+              return onedrive.leerDatos()
+                .then(function (datosOd) {
+                  var valOd = datosOd ? dataApi.validarYNormalizarEstado(datosOd) : null;
+                  if (valOd) {
+                    appState.datos = valOd;
+                    storage.guardarDatosCompletos(valOd, null);
+                    if (ret && ret.procesado && ret.ok) {
+                      setTimeout(function () {
+                        mostrarToast('☁️ ¡OneDrive conectado y datos sincronizados!', 'exito');
+                      }, 400);
+                    }
+                  }
+                })
+                .catch(function () {});
+            }
+          });
       }
 
       return promesaSinc.then(function () {
