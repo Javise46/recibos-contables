@@ -1203,39 +1203,37 @@
               '</div>' +
             '</div>' +
 
-            '<div class="tarjeta-config" id="tarjeta-onedrive-movil">' +
-              '<h3>☁️ Conexión Directa a OneDrive (Teléfono)</h3>' +
-              '<p>Conecta tu cuenta de Microsoft OneDrive para que la app <strong>lea y guarde automáticamente</strong> <code>Laptop/Recibos/datos_recibos.json</code> desde el teléfono sin usar "Mis Archivos".</p>' +
+            '<div class="tarjeta-config" id="tarjeta-github-sync">' +
+              '<h3>☁️ Sincronización Automática con GitHub (Privado)</h3>' +
+              '<p>Conecta tu repositorio privado de GitHub para que todos tus clientes, recibos, abonos y firmas se <strong>sincronicen automáticamente</strong> entre tu teléfono y tus computadoras (sin usar Mis Archivos).</p>' +
               (function () {
-                var od = (typeof window !== 'undefined' && window.RecibosOneDrive) ? window.RecibosOneDrive.obtenerEstado() : null;
-                if (!od) { return ''; }
-                if (od.conectado) {
+                var gh = (typeof window !== 'undefined' && window.RecibosGitHub) ? window.RecibosGitHub.obtenerEstado() : null;
+                if (!gh) { return ''; }
+                if (gh.conectado) {
                   return (
                     '<div class="aviso-info" style="background:#f0fdf4;border-color:#86efac;color:#14532d;margin-bottom:12px;">' +
-                      '<strong>🟢 Conectado a OneDrive</strong>' +
-                      (od.email ? ' (' + utils.escaparHtml(od.email) + ')' : '') +
-                      '<br><small>Archivo: <code>' + utils.escaparHtml(od.rutaArchivo) + '</code></small>' +
+                      '<strong>🟢 Conectado a GitHub Privado</strong><br>' +
+                      '<small>Repositorio: <code>' + utils.escaparHtml(gh.repoCompleto) + '</code> · Archivo: <code>' + utils.escaparHtml(gh.ruta) + '</code></small>' +
                     '</div>' +
                     '<div class="grupo-botones-vertical">' +
-                      '<button type="button" class="btn btn-primario btn-grande" data-accion="onedrive-sincronizar-bajar">🔄 Traer cambios de OneDrive ahora</button>' +
-                      '<button type="button" class="btn btn-exito btn-grande" data-accion="onedrive-sincronizar-subir">☁️ Subir mis datos a OneDrive ahora</button>' +
-                      '<button type="button" class="btn btn-secundario" data-accion="onedrive-desconectar">🔌 Desconectar OneDrive</button>' +
+                      '<button type="button" class="btn btn-primario btn-grande" data-accion="github-bajar">🔄 Traer cambios de GitHub ahora</button>' +
+                      '<button type="button" class="btn btn-exito btn-grande" data-accion="github-subir">☁️ Subir mis datos a GitHub ahora</button>' +
+                      '<button type="button" class="btn btn-secundario" data-accion="github-desconectar">🔌 Desconectar GitHub en este dispositivo</button>' +
                     '</div>'
                   );
                 }
                 return (
                   '<div class="campo-grupo">' +
-                    '<label for="od-client-id">Client ID de Microsoft Azure (se configura 1 sola vez)</label>' +
-                    '<input id="od-client-id" type="text" value="' + utils.escaparHtml(od.clientId || '') + '" placeholder="Ej. 12345678-abcd-efgh-ijkl-1234567890ab">' +
+                    '<label for="gh-token">Token de GitHub (se pega 1 sola vez en este dispositivo)</label>' +
+                    '<input id="gh-token" type="password" placeholder="github_pat_...">' +
                   '</div>' +
                   '<div class="campo-grupo">' +
-                    '<label for="od-ruta-archivo">Ruta del archivo en tu OneDrive</label>' +
-                    '<input id="od-ruta-archivo" type="text" value="' + utils.escaparHtml(od.rutaArchivo || 'Laptop/Recibos/datos_recibos.json') + '">' +
+                    '<label for="gh-repo">Repositorio privado (usuario/repo)</label>' +
+                    '<input id="gh-repo" type="text" value="' + utils.escaparHtml(gh.repoCompleto) + '">' +
                   '</div>' +
                   '<div class="grupo-botones-vertical">' +
-                    '<button type="button" class="btn btn-primario btn-grande" data-accion="onedrive-conectar">☁️ Conectar con mi OneDrive</button>' +
-                  '</div>' +
-                  '<p style="font-size:0.82rem;color:#475569;margin-top:8px;">Redirect URI para Azure (SPA): <code>' + utils.escaparHtml(od.redirectUri) + '</code></p>'
+                    '<button type="button" class="btn btn-primario btn-grande" data-accion="github-conectar">☁️ Conectar y Cargar Datos de GitHub</button>' +
+                  '</div>'
                 );
               })() +
               '<hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0;">' +

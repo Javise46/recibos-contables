@@ -20,7 +20,7 @@
   var utils = window.RecibosUtils;
   var dataApi = window.RecibosData;
   var storage = window.RecibosStorage;
-  var onedrive = window.RecibosOneDrive;
+  var ghSync = window.RecibosGitHub;
   var views = window.RecibosViews;
 
   // Estado central de ejecución de la aplicación
@@ -179,7 +179,18 @@
     }
 
     return storage.guardarDatosCompletos(appState.datos, syncParam).then(function (res) {
+      var ghConectado = Boolean(ghSync && ghSync.obtenerEstado().conectado);
+
       if (res.guardadoCarpeta) {
+        if (ghConectado) {
+          return ghSync.guardarDatos(appState.datos).then(function (resGh) {
+            if (mensajeExito !== null) {
+              var sufijoGh = (resGh && resGh.ok) ? ' + ☁️ GitHub' : ' (sin red para GitHub)';
+              mostrarToast((mensajeExito ? (mensajeExito + ' · ') : '') + '🟢 ' + res.nombreCarpeta + sufijoGh, 'exito');
+            }
+            return res;
+          });
+        }
         if (mensajeExito !== null) {
           mostrarToast((mensajeExito ? (mensajeExito + ' · ') : '') + '🟢 Guardado en carpeta ' + res.nombreCarpeta, 'exito');
         }
@@ -188,14 +199,14 @@
         appState.estadoAlmacenamiento.requierePermiso = true;
         actualizarIndicadorCarpetaUI();
         mostrarToast('💾 Guardado en este navegador. Reconecte su carpeta para sincronizar.', 'aviso');
-      } else if (onedrive && onedrive.obtenerEstado().conectado) {
-        return onedrive.guardarDatos(appState.datos).then(function (resOd) {
-          if (resOd && resOd.ok) {
+      } else if (ghConectado) {
+        return ghSync.guardarDatos(appState.datos).then(function (resGh) {
+          if (resGh && resGh.ok) {
             if (mensajeExito !== null) {
-              mostrarToast((mensajeExito ? (mensajeExito + ' · ') : '') + '☁️ Guardado en OneDrive', 'exito');
+              mostrarToast((mensajeExito ? (mensajeExito + ' · ') : '') + '☁️ Guardado en GitHub', 'exito');
             }
           } else if (mensajeExito) {
-            mostrarToast('💾 ' + mensajeExito + ' (Guardado local; sin red para OneDrive)', 'aviso');
+            mostrarToast('💾 ' + mensajeExito + ' (Guardado local; sin red para GitHub)', 'aviso');
           }
           return res;
         });
@@ -231,15 +242,16 @@
     // 1. Chip clickable en la barra superior del Explorador
     if (elChipCarpeta) {
       elChipCarpeta.classList.remove('conectada', 'reconectar', 'local');
+      var ghAct = Boolean(ghSync && ghSync.obtenerEstado().conectado);
       if (est.conectada && est.nombreCarpeta) {
         elChipCarpeta.classList.add('conectada');
-        elChipCarpeta.textContent = '🟢 Guardando en: ' + est.nombreCarpeta;
+        elChipCarpeta.textContent = ghAct ? ('🟢 ' + est.nombreCarpeta + ' + ☁️ GitHub') : ('🟢 Guardando en: ' + est.nombreCarpeta);
       } else if (est.requierePermiso && est.nombreCarpeta) {
         elChipCarpeta.classList.add('reconectar');
         elChipCarpeta.textContent = '🔌 Reconectar carpeta ' + est.nombreCarpeta;
-      } else if (onedrive && onedrive.obtenerEstado().conectado) {
+      } else if (ghAct) {
         elChipCarpeta.classList.add('conectada');
-        elChipCarpeta.textContent = '☁️ OneDrive conectado';
+        elChipCarpeta.textContent = '☁️ GitHub conectado';
       } else {
         elChipCarpeta.classList.add('local');
         elChipCarpeta.textContent = '🟡 Modo local (sin carpeta vinculada)';
@@ -1996,61 +2008,85 @@
         break;
       }
 
-      case 'onedrive-conectar': {
-        if (!onedrive) { break; }
-        var inCid = document.getElementById('od-client-id');
-        var inRuta = document.getElementById('od-ruta-archivo');
-        onedrive.guardarConfig({
-          clientId: inCid ? inCid.value : '',
-          rutaArchivo: inRuta ? inRuta.value : onedrive.RUTA_DEFECTO
+      case 'github-conectar': {
+        if (!ghSync) { break; }
+        var inTok = document.getElementById('gh-token');
+        var inRepo = document.getElementById('gh-repo');
+        var tokenVal = inTok ? inTok.value.trim() : '';
+        if (!tokenVal) {
+          mostrarToast('Pegue su Token de GitHub antes de conectar.', 'aviso');
+          break;
+        }
+        var repoStr = (inRepo ? inRepo.value.trim() : '') || (ghSync.DEFAULTS.owner + '/' + ghSync.DEFAULTS.repo);
+        var partesRepo = repoStr.split('/');
+        ghSync.guardarConfig({
+          token: tokenVal,
+          owner: partesRepo[0] || ghSync.DEFAULTS.owner,
+          repo: partesRepo[1] || ghSync.DEFAULTS.repo,
+          ruta: ghSync.DEFAULTS.ruta,
+          branch: ghSync.DEFAULTS.branch
         });
-        onedrive.iniciarSesion().catch(function (err) {
-          mostrarToast(err && err.message ? err.message : 'No se pudo iniciar sesión en OneDrive.', 'error');
-        });
+        mostrarToast('Conectando con GitHub y descargando datos...', 'info');
+        ghSync.leerDatos()
+          .then(function (datosGh) {
+            var val = datosGh ? dataApi.validarYNormalizarEstado(datosGh) : null;
+            if (val) {
+              appState.datos = val;
+              storage.guardarDatosCompletos(val, null);
+            }
+            actualizarIndicadorCarpetaUI();
+            renderUsuariosRapidosLogin();
+            renderApp();
+            mostrarToast('☁️ ¡GitHub conectado! Todos tus datos están sincronizados.', 'exito');
+          })
+          .catch(function (err) {
+            ghSync.desconectar();
+            mostrarToast(err && err.message ? err.message : 'No se pudo conectar con GitHub.', 'error');
+          });
         break;
       }
 
-      case 'onedrive-sincronizar-bajar': {
-        if (!onedrive) { break; }
-        mostrarToast('Descargando datos desde OneDrive...', 'info');
-        onedrive.leerDatos()
-          .then(function (datosOd) {
-            var val = datosOd ? dataApi.validarYNormalizarEstado(datosOd) : null;
+      case 'github-bajar': {
+        if (!ghSync) { break; }
+        mostrarToast('Descargando últimos cambios desde GitHub...', 'info');
+        ghSync.leerDatos()
+          .then(function (datosGh) {
+            var val = datosGh ? dataApi.validarYNormalizarEstado(datosGh) : null;
             if (!val) {
-              mostrarToast('No se encontró datos_recibos.json en esa ruta de OneDrive.', 'aviso');
+              mostrarToast('No se encontró datos_recibos.json en el repositorio.', 'aviso');
               return;
             }
             appState.datos = val;
             storage.guardarDatosCompletos(val, null);
             renderUsuariosRapidosLogin();
             renderApp();
-            mostrarToast('☁️ Datos actualizados desde OneDrive.', 'exito');
+            mostrarToast('☁️ Datos actualizados desde GitHub.', 'exito');
           })
           .catch(function (err) {
-            mostrarToast(err && err.message ? err.message : 'Error al leer desde OneDrive.', 'error');
+            mostrarToast(err && err.message ? err.message : 'Error al leer desde GitHub.', 'error');
           });
         break;
       }
 
-      case 'onedrive-sincronizar-subir': {
-        if (!onedrive) { break; }
-        mostrarToast('Subiendo datos actuales a OneDrive...', 'info');
-        onedrive.guardarDatos(appState.datos).then(function (resOd) {
-          if (resOd && resOd.ok) {
-            mostrarToast('☁️ Datos guardados en OneDrive correctamente.', 'exito');
+      case 'github-subir': {
+        if (!ghSync) { break; }
+        mostrarToast('Subiendo datos actuales a GitHub...', 'info');
+        ghSync.guardarDatos(appState.datos).then(function (resGh) {
+          if (resGh && resGh.ok) {
+            mostrarToast('☁️ Datos guardados en GitHub correctamente.', 'exito');
           } else {
-            mostrarToast((resOd && resOd.error) || 'No se pudo subir a OneDrive.', 'error');
+            mostrarToast((resGh && resGh.error) || 'No se pudo subir a GitHub.', 'error');
           }
         });
         break;
       }
 
-      case 'onedrive-desconectar': {
-        if (!onedrive) { break; }
-        onedrive.desconectar();
+      case 'github-desconectar': {
+        if (!ghSync) { break; }
+        ghSync.desconectar();
         actualizarIndicadorCarpetaUI();
         renderApp();
-        mostrarToast('OneDrive desconectado en este dispositivo.', 'aviso');
+        mostrarToast('GitHub desconectado en este dispositivo.', 'aviso');
         break;
       }
 
@@ -2309,33 +2345,24 @@
             }
           })
           .catch(function () {});
-      } else if (onedrive) {
-        // En teléfono/móvil: procesar retorno OAuth de Microsoft o sincronizar automáticamente desde OneDrive
-        promesaSinc = onedrive.procesarRetornoOAuth()
-          .then(function (ret) {
-            if (ret && ret.procesado && !ret.ok) {
-              setTimeout(function () {
-                mostrarToast(ret.error || 'No se pudo conectar OneDrive.', 'error');
-              }, 400);
-              return;
-            }
-            if (onedrive.obtenerEstado().conectado) {
-              return onedrive.leerDatos()
-                .then(function (datosOd) {
-                  var valOd = datosOd ? dataApi.validarYNormalizarEstado(datosOd) : null;
-                  if (valOd) {
-                    appState.datos = valOd;
-                    storage.guardarDatosCompletos(valOd, null);
-                    if (ret && ret.procesado && ret.ok) {
-                      setTimeout(function () {
-                        mostrarToast('☁️ ¡OneDrive conectado y datos sincronizados!', 'exito');
-                      }, 400);
-                    }
-                  }
-                })
-                .catch(function () {});
-            }
-          });
+      }
+
+      // Si GitHub Privado está conectado (en teléfono o PC), sincronizar si la nube tiene versión más reciente
+      if (ghSync && ghSync.obtenerEstado().conectado) {
+        promesaSinc = promesaSinc.then(function () {
+          return ghSync.leerDatos()
+            .then(function (datosGh) {
+              var valGh = datosGh ? dataApi.validarYNormalizarEstado(datosGh) : null;
+              if (!valGh) { return; }
+              var fechaLocal = (appState.datos && appState.datos.actualizadoEn) || '';
+              var fechaGh = valGh.actualizadoEn || '';
+              if (!estadoCarpeta.conectada || fechaGh >= fechaLocal) {
+                appState.datos = valGh;
+                storage.guardarDatosCompletos(valGh, null);
+              }
+            })
+            .catch(function () {});
+        });
       }
 
       return promesaSinc.then(function () {
