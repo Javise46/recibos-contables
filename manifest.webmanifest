@@ -1,0 +1,26 @@
+{
+  "name": "Recibos Contables Guatemala",
+  "short_name": "Recibos GT",
+  "description": "Gestión de recibos contables, facturas y estados de cuenta de clientes en Quetzales (Q).",
+  "lang": "es-GT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#eff3f8",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

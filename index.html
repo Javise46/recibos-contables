@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<!--
+  ============================================================================
+  Archivo: recibos-contables/index.html
+  Propósito: Estructura principal de la aplicación web de gestión de recibos
+             contables y estados de cuenta de clientes en Guatemala (Quetzales Q).
+             Incluye la pantalla inicial de vinculación de carpeta, inicio de
+             sesión simple, el explorador tipo Windows (barra superior con migas
+             de pan, panel izquierdo de accesos rápidos y área central dinámica),
+             contenedores para modales, notificaciones y área exclusiva de impresión.
+  Conexiones:
+    - Estilos: css/styles.css
+    - Scripts clásicos en orden determinista (sin type="module"):
+      js/utils.js -> js/data.js -> js/storage.js -> js/views.js -> js/app.js
+  ============================================================================
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Recibos Contables Guatemala - Gestión y Estados de Cuenta</title>
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Recibos GT">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="icon" type="image/x-icon" href="assets/logo-recibos.ico">
+  <link rel="icon" type="image/png" href="assets/logo-recibos.png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Pantalla 1: Asistente inicial para elegir dónde guardar los datos -->
+  <section id="pantalla-carpeta" class="pantalla-completa oculto" aria-label="Elegir Carpeta de Datos">
+    <div class="tarjeta-asistente">
+      <div class="asistente-icono" aria-hidden="true">
+        <svg viewBox="0 0 64 52" width="76" height="62">
+          <path d="M4 10C4 6.7 6.7 4 10 4H24L29 10H54C57.3 10 60 12.7 60 16V42C60 45.3 57.3 48 54 48H10C6.7 48 4 45.3 4 42V10Z" fill="#E0A106"/>
+          <path d="M4 18C4 15.8 5.8 14 8 14H56C58.2 14 60 15.8 60 18V42C60 45.3 57.3 48 54 48H10C6.7 48 4 45.3 4 42V18Z" fill="#F7C948"/>
+          <path d="M4 18H60V21H4Z" fill="#FDE68A"/>
+        </svg>
+      </div>
+      <h1 class="asistente-titulo">Elegir Carpeta de Datos</h1>
+      <p class="asistente-texto">
+        Antes de empezar, elija una carpeta en su computadora (por ejemplo en <strong>Documentos</strong>, un disco externo o OneDrive) donde se guardarán automáticamente todos sus recibos y estados de cuenta.
+      </p>
+
+      <!-- Aviso dinámico cuando el navegador o file:// no soporta carpetas locales -->
+      <div id="aviso-fsa-asistente" class="aviso-info oculto" role="status"></div>
+
+      <div class="asistente-acciones">
+        <button id="btn-asistente-elegir-carpeta" type="button" class="btn btn-primario btn-gigante">
+          <span aria-hidden="true">📁</span> Elegir carpeta donde guardar mis recibos
+        </button>
+        <button id="btn-asistente-modo-local" type="button" class="btn btn-secundario btn-grande">
+          Continuar guardando en este navegador (Local)
+        </button>
+      </div>
+
+      <p class="asistente-nota">
+        Sus datos siempre quedan seguros: cada cambio se guarda de inmediato y también puede descargar respaldos cuando lo desee desde Configuración.
+      </p>
+    </div>
+  </section>
+
+  <!-- Pantalla 2: Inicio de sesión con Usuario y Contraseña -->
+  <section id="pantalla-login" class="pantalla-completa oculto" aria-label="Inicio de sesión">
+    <div class="contenedor-login">
+      <!-- Banner superior de estado / reconexión rápida de carpeta -->
+      <div id="banner-carpeta-login" class="banner-estado-carpeta" role="status"></div>
+
+      <div class="tarjeta-login">
+        <div class="login-encabezado">
+          <div class="login-logo" aria-hidden="true">
+            <svg viewBox="0 0 64 52" width="58" height="48">
+              <path d="M4 10C4 6.7 6.7 4 10 4H24L29 10H54C57.3 10 60 12.7 60 16V42C60 45.3 57.3 48 54 48H10C6.7 48 4 45.3 4 42V10Z" fill="#E0A106"/>
+              <path d="M4 18C4 15.8 5.8 14 8 14H56C58.2 14 60 15.8 60 18V42C60 45.3 57.3 48 54 48H10C6.7 48 4 45.3 4 42V18Z" fill="#F7C948"/>
+              <path d="M4 18H60V21H4Z" fill="#FDE68A"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Recibos Contables</h1>
+            <p class="subtitulo-login">Gestión de recibos y estados de cuenta (Quetzales Q)</p>
+          </div>
+        </div>
+
+        <!-- Accesos rápidos por usuario para facilitar el ingreso con un solo clic -->
+        <div class="bloque-usuarios-rapidos">
+          <p class="etiqueta-seccion-login">Toque su nombre para llenar el usuario:</p>
+          <div id="lista-usuarios-rapidos" class="grid-usuarios-rapidos"></div>
+        </div>
+
+        <!-- Formulario simple de acceso -->
+        <form id="form-login" class="form-login" novalidate>
+          <div class="campo-grupo">
+            <label for="login-usuario">Usuario</label>
+            <input id="login-usuario" name="usuario" type="text" autocomplete="username" placeholder="Ej. abel" required>
+          </div>
+
+          <div class="campo-grupo">
+            <label for="login-password">Contraseña</label>
+            <div class="campo-password-wrap">
+              <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Escriba su contraseña" required>
+              <button id="btn-toggle-password" type="button" class="btn btn-secundario btn-icono-texto" aria-label="Mostrar u ocultar contraseña">
+                👁 Mostrar
+              </button>
+            </div>
+          </div>
+
+          <div id="login-error" class="mensaje-error oculto" role="alert"></div>
+
+          <button type="submit" class="btn btn-primario btn-grande btn-ancho-completo">
+            Entrar a mis carpetas
+          </button>
+        </form>
+
+        <div class="login-pie">
+          <button id="btn-abrir-crear-usuario" type="button" class="btn btn-enlace">
+            + Crear nuevo usuario
+          </button>
+          <div class="login-credenciales-demo">
+            Usuarios de ejemplo: <strong>abel</strong> / <strong>1234</strong> &nbsp;|&nbsp; <strong>aron</strong> / <strong>1234</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pantalla 3: Aplicación principal tipo Explorador de Archivos de Windows -->
+  <div id="app-principal" class="layout-app oculto">
+    <!-- Barra superior fija: botón Atrás, ruta clickable (migas de pan), estado de carpeta y controles -->
+    <header class="barra-superior" aria-label="Barra de navegación principal">
+      <div class="barra-izq">
+        <button id="btn-atras" type="button" class="btn btn-secundario btn-atras">
+          <span aria-hidden="true">⬅</span> Atrás
+        </button>
+        <nav id="migas-pan" class="migas-pan" aria-label="Ruta actual"></nav>
+      </div>
+
+      <div class="barra-der">
+        <button id="btn-estado-carpeta" type="button" class="chip-carpeta" title="Haga clic para administrar o cambiar la carpeta de guardado"></button>
+        <button id="btn-tamano-texto" type="button" class="btn btn-secundario btn-compacto" title="Aumentar o reducir el tamaño de la letra">
+          A+ Letra
+        </button>
+        <button id="btn-cerrar-sesion" type="button" class="btn btn-secundario btn-compacto">
+          Salir
+        </button>
+      </div>
+    </header>
+
+    <!-- Cuerpo principal: panel izquierdo de accesos rápidos y vista central -->
+    <div class="cuerpo-app">
+      <aside class="panel-izquierdo" aria-label="Accesos rápidos">
+        <div class="titulo-panel">Accesos rápidos</div>
+
+        <nav class="menu-rapido">
+          <button id="nav-clientes" type="button" class="item-menu" data-seccion="clientes">
+            <span class="icono-menu" aria-hidden="true">📁</span>
+            <span>Mis Clientes</span>
+          </button>
+          <button id="nav-globales" type="button" class="item-menu" data-seccion="globales">
+            <span class="icono-menu" aria-hidden="true">📅</span>
+            <span>Recibos por Fecha (Todos)</span>
+          </button>
+          <button id="nav-configuracion" type="button" class="item-menu" data-seccion="configuracion">
+            <span class="icono-menu" aria-hidden="true">⚙️</span>
+            <span>Configuración</span>
+          </button>
+        </nav>
+
+        <!-- Resumen rápido del usuario activo -->
+        <div id="resumen-usuario-lateral" class="tarjeta-resumen-lateral"></div>
+      </aside>
+
+      <!-- Vista central donde se renderizan carpetas, estado de cuenta, recibo, globales y configuración -->
+      <main id="contenido-central" class="contenido-central" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- Contenedor para diálogos modales accesibles -->
+  <div id="modal-root" class="modal-root oculto" aria-live="polite"></div>
+
+  <!-- Contenedor para notificaciones temporales grandes y legibles -->
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Área exclusiva para impresión en PDF / impresora (oculta en pantalla) -->
+  <div id="area-impresion" class="area-impresion" aria-hidden="true"></div>
+
+  <!-- Scripts clásicos cargados en orden de dependencia (compatibles offline y sin build) -->
+  <script defer src="js/utils.js"></script>
+  <script defer src="js/data.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/views.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

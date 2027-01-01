@@ -1,0 +1,5 @@
+# Nunca subir datos privados ni accesos directos con rutas locales de Windows
+datos_recibos.json
+*.lnk
+.DS_Store
+Thumbs.db
