@@ -11,7 +11,7 @@
  */
 'use strict';
 
-var CACHE_NOMBRE = 'recibos-contables-gt-v4';
+var CACHE_NOMBRE = 'recibos-contables-gt-v5';
 var RECURSOS_APP = [
   './',
   './index.html',

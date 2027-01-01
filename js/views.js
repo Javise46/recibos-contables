@@ -1220,7 +1220,7 @@
               '<div class="grupo-botones-vertical">' +
                 '<button type="button" class="btn btn-exito btn-grande" data-accion="descargar-respaldo">💾 Descargar Respaldo (.json)</button>' +
                 '<button type="button" class="btn btn-secundario btn-grande" data-accion="restaurar-respaldo">📂 Restaurar desde Respaldo</button>' +
-                '<input id="input-restaurar-archivo" type="file" accept=".json,application/json" class="oculto">' +
+                '<input id="input-restaurar-archivo" type="file" accept=".json,application/json,text/plain,*/*" class="oculto">' +
               '</div>' +
             '</div>' +
 
